@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+{% block title %}La Maison - Indian Restaurant{% endblock %}
+
+{% block content %}
+<div x-data="{ activeTab: 'menu' }" class="space-y-8">
+    <!-- Tab Navigation -->
+    <div class="flex justify-center">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-1 inline-flex gap-1">
+            <button @click="activeTab = 'menu'" :class="{'bg-primary-500 text-white': activeTab === 'menu', 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': activeTab !== 'menu'}"
+                    class="px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200">
+                <i class="fas fa-book-open mr-2"></i>Menu
+            </button>
+            <button @click="activeTab = 'reservation'" :class="{'bg-primary-500 text-white': activeTab === 'reservation', 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': activeTab !== 'reservation'}"
+                    class="px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200">
+                <i class="fas fa-calendar-check mr-2"></i>Reserve
+            </button>
+            <button @click="activeTab = 'feedback'" :class="{'bg-primary-500 text-white': activeTab === 'feedback', 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': activeTab !== 'feedback'}"
+                    class="px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200">
+                <i class="fas fa-star mr-2"></i>Feedback
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MENU SECTION ==================== -->
+    <div x-show="activeTab === 'menu'" x-transition class="space-y-6">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-primary-500 to-orange-600 bg-clip-text text-transparent">Authentic Indian Cuisine</h1>
+            <p class="text-gray-500 dark:text-gray-400 mt-2">Discover our carefully crafted dishes from across India</p>
+        </div>
+
+        <div x-data="menuComponent()" x-init="init()" class="space-y-6">
+            <!-- Search Bar + Veg/Non-Veg Toggle -->
+            <div class="flex flex-col sm:flex-row gap-3 items-center justify-center">
+                <div class="relative w-full sm:w-80">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" x-model="searchQuery" @input="filterItems()"
+                           placeholder="Search dishes..."
+                           class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                </div>
+                <div class="flex items-center gap-2 bg-white dark:bg-gray-800 rounded-xl px-4 py-2 shadow-sm border border-gray-200 dark:border-gray-700">
+                    <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Type:</span>
+                    <button @click="dietFilter = 'all'; filterItems()"
+                            :class="{'bg-primary-500 text-white': dietFilter === 'all', 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300': dietFilter !== 'all'}"
+                            class="px-3 py-1 rounded-lg text-xs font-medium transition-all">All</button>
+                    <button @click="dietFilter = 'Veg'; filterItems()"
+                            :class="{'bg-green-500 text-white': dietFilter === 'Veg', 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300': dietFilter !== 'Veg'}"
+                            class="px-3 py-1 rounded-lg text-xs font-medium transition-all">Veg</button>
+                    <button @click="dietFilter = 'Non-Veg'; filterItems()"
+                            :class="{'bg-red-500 text-white': dietFilter === 'Non-Veg', 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300': dietFilter !== 'Non-Veg'}"
+                            class="px-3 py-1 rounded-lg text-xs font-medium transition-all">Non-Veg</button>
+                </div>
+            </div>
+
+            <!-- Category Filter Tabs -->
+            <div class="flex flex-wrap justify-center gap-2">
+                <template x-for="cat in categories" :key="cat.value">
+                    <button @click="loadMenu(cat.value); filterItems()"
+                            :class="{'bg-primary-500 text-white shadow-md': category === cat.value, 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': category !== cat.value}"
+                            class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 shadow-sm"
+                            x-text="cat.label">
+                    </button>
+                </template>
+            </div>
+
+            <!-- Results Count -->
+            <div class="text-center text-sm text-gray-500 dark:text-gray-400">
+                <span x-text="filteredItems.length + ' of ' + items.length + ' dishes'"></span>
+                <span x-show="searchQuery || dietFilter !== 'all'" class="ml-2">
+                    <span x-show="searchQuery" x-text="'(search: &quot;' + searchQuery + '&quot;)'"></span>
+                    <span x-show="dietFilter !== 'all'" x-text="'(type: ' + dietFilter + ')'"></span>
+                </span>
+            </div>
+
+            <!-- Menu Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <template x-for="item in filteredItems" :key="item.id">
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 group slide-up"
+                         :class="{'opacity-60': item.stock === 0}">
+                        <div class="relative h-48 overflow-hidden">
+                            <img :src="item.image_url" :alt="item.name"
+                                 class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                 onerror="this.src='https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400'">
+                            <div x-show="item.stock === 0" class="absolute inset-0 bg-black/60 flex items-center justify-center">
+                                <span class="bg-red-500 text-white px-4 py-2 rounded-full font-bold text-sm">SOLD OUT</span>
+                            </div>
+                            <div class="absolute top-2 left-2 flex flex-wrap gap-1">
+                                <template x-for="tag in item.dietary_tags" :key="tag">
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
+                                          :class="getTagColor(tag)"
+                                          x-text="tag"></span>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex justify-between items-start">
+                                <h3 class="font-bold text-lg leading-tight" x-text="item.name"></h3>
+                                <span class="text-primary-500 font-bold text-lg whitespace-nowrap ml-2" x-text="'₹' + item.price"></span>
+                            </div>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-1 line-clamp-2" x-text="item.description"></p>
+                            <div class="flex items-center justify-between mt-3">
+                                <span class="text-xs text-gray-400" x-text="'Stock: ' + item.stock"></span>
+                                <button @click="if(item.stock > 0) { cart.push({id: item.id, name: item.name, price: item.price, quantity: 1}); $dispatch('toast', {message: item.name + ' added to cart!', type: 'success'}); }"
+                                        :disabled="item.stock === 0"
+                                        :class="{'bg-primary-500 hover:bg-primary-600': item.stock > 0, 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed': item.stock === 0}"
+                                        class="px-4 py-2 rounded-lg text-white text-sm font-medium transition-colors">
+                                    <i class="fas fa-plus mr-1"></i>Add
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- No Results Message -->
+            <div x-show="filteredItems.length === 0" class="text-center py-12 text-gray-400">
+                <i class="fas fa-search text-4xl mb-3"></i>
+                <p class="text-lg">No dishes found matching your criteria</p>
+                <button @click="searchQuery = ''; dietFilter = 'all'; category = 'all'; loadMenu('all'); filterItems()"
+                        class="mt-3 text-primary-500 hover:text-primary-600 font-medium">
+                    Clear all filters
+                </button>
+            </div>
+
+            <!-- Cart Floating Button -->
+            <div x-show="cart.length > 0" x-transition class="fixed bottom-20 right-4 z-40">
+                <button @click="showCart = !showCart"
+                        class="bg-primary-500 hover:bg-primary-600 text-white rounded-full p-4 shadow-2xl transition-all hover:scale-110">
+                    <i class="fas fa-shopping-cart text-xl"></i>
+                    <span x-text="cart.reduce((sum, item) => sum + item.quantity, 0)"
+                          class="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold"></span>
+                </button>
+            </div>
+
+            <!-- Cart Panel -->
+            <div x-show="showCart" x-cloak x-transition
+                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+                 @click.self="showCart = false">
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md mx-4 max-h-[80vh] overflow-y-auto">
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold">Your Order</h2>
+                            <button @click="showCart = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                                <i class="fas fa-times text-xl"></i>
+                            </button>
+                        </div>
+                        <div x-show="cart.length === 0" class="text-center py-8 text-gray-400">
+                            <i class="fas fa-shopping-cart text-4xl mb-3"></i>
+                            <p>Your cart is empty</p>
+                        </div>
+                        <div x-show="cart.length > 0" class="space-y-3">
+                            <template x-for="(item, index) in cart" :key="index">
+                                <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                                    <div class="flex-1 min-w-0">
+                                        <p class="font-medium truncate" x-text="item.name"></p>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400" x-text="'₹' + item.price + ' × ' + item.quantity + ' = ₹' + (item.price * item.quantity)"></p>
+                                    </div>
+                                    <div class="flex items-center gap-2 ml-3">
+                                        <button @click="item.quantity = Math.max(1, item.quantity - 1)" class="w-7 h-7 rounded-full bg-gray-200 dark:bg-gray-600 flex items-center justify-center hover:bg-gray-300 dark:hover:bg-gray-500">
+                                            <i class="fas fa-minus text-xs"></i>
+                                        </button>
+                                        <span x-text="item.quantity" class="w-6 text-center font-medium"></span>
+                                        <button @click="item.quantity++" class="w-7 h-7 rounded-full bg-gray-200 dark:bg-gray-600 flex items-center justify-center hover:bg-gray-300 dark:hover:bg-gray-500">
+                                            <i class="fas fa-plus text-xs"></i>
+                                        </button>
+                                        <button @click="cart.splice(index, 1)" class="ml-1 text-red-400 hover:text-red-600">
+                                            <i class="fas fa-trash text-sm"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <div class="border-t dark:border-gray-600 pt-3 mt-3 space-y-1">
+                                <div class="flex justify-between text-sm text-gray-500 dark:text-gray-400">
+                                    <span>Subtotal</span>
+                                    <span x-text="'₹' + cart.reduce((s, i) => s + i.price * i.quantity, 0)"></span>
+                                </div>
+                                <div class="flex justify-between text-sm text-gray-500 dark:text-gray-400">
+                                    <span>GST (5%)</span>
+                                    <span x-text="'₹' + Math.round(cart.reduce((s, i) => s + i.price * i.quantity, 0) * 0.05)"></span>
+                                </div>
+                                <div class="flex justify-between font-bold text-lg pt-2 border-t dark:border-gray-600">
+                                    <span>Total</span>
+                                    <span x-text="'₹' + Math.round(cart.reduce((s, i) => s + i.price * i.quantity, 0) * 1.05)"></span>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <label class="block text-sm font-medium mb-1">Table Number</label>
+                                <select x-model="selectedTable" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                                    <option value="">Select a table</option>
+                                    <option value="1">Table 1 (2 seats)</option>
+                                    <option value="2">Table 2 (2 seats)</option>
+                                    <option value="3">Table 3 (4 seats)</option>
+                                    <option value="4">Table 4 (4 seats)</option>
+                                    <option value="5">Table 5 (4 seats)</option>
+                                    <option value="6">Table 6 (6 seats)</option>
+                                    <option value="7">Table 7 (6 seats)</option>
+                                    <option value="8">Table 8 (8 seats)</option>
+                                    <option value="9">Table 9 (2 seats)</option>
+                                    <option value="10">Table 10 (4 seats)</option>
+                                </select>
+                            </div>
+                            <button @click="placeOrder()"
+                                    class="w-full mt-4 bg-primary-500 hover:bg-primary-600 text-white py-3 rounded-xl font-bold transition-colors">
+                                <i class="fas fa-paper-plane mr-2"></i>Place Order
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== RESERVATION SECTION ==================== -->
+    <div x-show="activeTab === 'reservation'" x-transition class="space-y-6">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-primary-500 to-orange-600 bg-clip-text text-transparent">Reserve a Table</h1>
+            <p class="text-gray-500 dark:text-gray-400 mt-2">Click an available table to book your spot</p>
+        </div>
+
+        <div x-data="reservationData()" x-init="init()" class="space-y-6">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+                <h2 class="text-lg font-bold mb-4"><i class="fas fa-map mr-2"></i>Floor Plan</h2>
+                <div class="grid grid-cols-5 gap-4 max-w-2xl mx-auto">
+                    <template x-for="table in tables" :key="table.id">
+                        <button @click="selectTable(table)"
+                                class="relative p-4 rounded-xl border-2 transition-all duration-200 hover:scale-105"
+                                :class="{
+                                    'border-green-400 bg-green-50 dark:bg-green-900/20': table.state === 'available',
+                                    'border-blue-400 bg-blue-50 dark:bg-blue-900/20': table.state === 'reserved',
+                                    'border-yellow-400 bg-yellow-50 dark:bg-yellow-900/20': table.state === 'occupied',
+                                    'border-red-400 bg-red-50 dark:bg-red-900/20': table.state === 'needs_cleaning',
+                                    'ring-2 ring-primary-500 ring-offset-2': selectedTable?.id === table.id
+                                }">
+                            <div class="text-center">
+                                <i class="fas fa-chair text-2xl mb-1"
+                                   :class="{'text-green-500': table.state === 'available', 'text-blue-500': table.state === 'reserved', 'text-yellow-500': table.state === 'occupied', 'text-red-500': table.state === 'needs_cleaning'}"></i>
+                                <p class="font-bold" x-text="'Table ' + table.number"></p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400" x-text="table.seats + ' seats'"></p>
+                            </div>
+                        </button>
+                    </template>
+                </div>
+                <div class="flex flex-wrap justify-center gap-4 mt-6 text-sm">
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-green-400"></span> Available</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-400"></span> Reserved</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-yellow-400"></span> Occupied</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-400"></span> Needs Cleaning</span>
+                </div>
+            </div>
+
+            <div x-show="selectedTable" x-transition class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6 max-w-lg mx-auto">
+                <h2 class="text-lg font-bold mb-4"><i class="fas fa-calendar-plus mr-2"></i>Book Table <span x-text="selectedTable?.number"></span></h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Your Name</label>
+                        <input type="text" x-model="bookingForm.name" placeholder="Rahul Sharma"
+                               class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Date</label>
+                            <input type="date" x-model="bookingForm.date"
+                                   class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Time Slot</label>
+                            <select x-model="bookingForm.timeSlot"
+                                    class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                                <option value="11:00">11:00 AM</option>
+                                <option value="12:00">12:00 PM</option>
+                                <option value="13:00">1:00 PM</option>
+                                <option value="17:00">5:00 PM</option>
+                                <option value="18:00">6:00 PM</option>
+                                <option value="19:00">7:00 PM</option>
+                                <option value="20:00">8:00 PM</option>
+                                <option value="21:00">9:00 PM</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Party Size</label>
+                        <input type="number" x-model.number="bookingForm.partySize" min="1" :max="selectedTable?.seats"
+                               class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                        <p class="text-xs text-gray-400 mt-1">Max <span x-text="selectedTable?.seats"></span> seats</p>
+                    </div>
+                    <button @click="bookTable()" class="w-full bg-primary-500 hover:bg-primary-600 text-white py-3 rounded-xl font-bold transition-colors">
+                        <i class="fas fa-check mr-2"></i>Confirm Reservation
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FEEDBACK SECTION ==================== -->
+    <div x-show="activeTab === 'feedback'" x-transition class="space-y-6">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-primary-500 to-orange-600 bg-clip-text text-transparent">Rate Your Experience</h1>
+            <p class="text-gray-500 dark:text-gray-400 mt-2">Your feedback helps us improve</p>
+        </div>
+
+        <div x-data="feedbackComponent()" class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-8 max-w-md mx-auto text-center">
+            <template x-if="!submitted">
+                <div class="space-y-6">
+                    <p class="text-lg font-medium">How was your experience?</p>
+                    <div class="flex justify-center gap-3">
+                        <template x-for="star in 5" :key="star">
+                            <button @click="rating = star"
+                                    class="text-4xl transition-all duration-200 hover:scale-125"
+                                    :class="{'grayscale-0 scale-110': star <= rating, 'grayscale opacity-40': star > rating}"
+                                    x-text="['😞','😐','🙂','😊','😍'][star - 1]">
+                            </button>
+                        </template>
+                    </div>
+                    <p x-show="rating" x-text="['Terrible','Bad','Okay','Good','Excellent'][rating - 1]" class="font-medium text-primary-500"></p>
+
+                    <div x-show="rating > 0 && rating <= 3" x-transition class="space-y-2">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">How can we improve?</p>
+                        <textarea x-model="comment" rows="3" placeholder="Tell us what went wrong..."
+                                  class="w-full p-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"></textarea>
+                    </div>
+                    <div x-show="rating > 3" x-transition class="space-y-2">
+                        <textarea x-model="comment" rows="2" placeholder="Anything else you'd like to share? (optional)"
+                                  class="w-full p-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"></textarea>
+                    </div>
+
+                    <button @click="submitFeedback()"
+                            :disabled="rating === 0"
+                            :class="{'bg-primary-500 hover:bg-primary-600': rating > 0, 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed': rating === 0}"
+                            class="w-full py-3 rounded-xl text-white font-bold transition-colors">
+                        <i class="fas fa-paper-plane mr-2"></i>Submit Feedback
+                    </button>
+                </div>
+            </template>
+            <template x-if="submitted">
+                <div class="py-8">
+                    <div class="text-6xl mb-4">🎉</div>
+                    <h2 class="text-2xl font-bold text-green-500 mb-2">Thank You!</h2>
+                    <p class="text-gray-500 dark:text-gray-400">Your feedback has been submitted.</p>
+                    <button @click="rating = 0; comment = ''; submitted = false" class="mt-4 text-primary-500 hover:text-primary-600 font-medium">
+                        Submit another review
+                    </button>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toast(message, type = 'success') {
+    window.dispatchEvent(new CustomEvent('toast', { detail: { message, type } }));
+}
+
+function menuComponent() {
+    return {
+        category: 'all',
+        searchQuery: '',
+        dietFilter: 'all',
+        items: [],
+        filteredItems: [],
+        cart: [],
+        showCart: false,
+        selectedTable: '',
+        categories: [
+            { value: 'all', label: 'All' },
+            { value: 'Veg Starters', label: '🥬 Veg Starters' },
+            { value: 'Non-Veg Starters', label: '🍗 Non-Veg Starters' },
+            { value: 'Veg Mains', label: '🍛 Veg Mains' },
+            { value: 'Non-Veg Mains', label: '🍖 Non-Veg Mains' },
+            { value: 'Biryani & Rice', label: '🍚 Biryani & Rice' },
+            { value: 'Breads', label: '🫓 Breads' },
+            { value: 'Desserts & Drinks', label: '🍹 Desserts & Drinks' }
+        ],
+        init() { this.loadMenu('all'); },
+        loadMenu(cat) {
+            this.category = cat;
+            fetch('/api/menu?category=' + cat).then(r => r.json()).then(items => {
+                this.items = items;
+                this.filterItems();
+            });
+        },
+        filterItems() {
+            let filtered = this.items;
+            if (this.dietFilter !== 'all') {
+                filtered = filtered.filter(item => item.dietary_tags.includes(this.dietFilter));
+            }
+            if (this.searchQuery.trim()) {
+                const q = this.searchQuery.toLowerCase().trim();
+                filtered = filtered.filter(item =>
+                    item.name.toLowerCase().includes(q) ||
+                    item.description.toLowerCase().includes(q) ||
+                    item.category.toLowerCase().includes(q) ||
+                    item.dietary_tags.toLowerCase().includes(q)
+                );
+            }
+            this.filteredItems = filtered;
+        },
+        getTagColor(tag) {
+            switch(tag) {
+                case 'Veg': return 'bg-green-500';
+                case 'Vegan': return 'bg-green-600';
+                case 'Non-Veg': return 'bg-red-500';
+                case 'Spicy': return 'bg-orange-500';
+                case 'Bestseller': return 'bg-yellow-500 text-yellow-900';
+                default: return 'bg-blue-500';
+            }
+        },
+        async placeOrder() {
+            const tableId = parseInt(this.selectedTable);
+            if (!tableId) { toast('Please select a table', 'error'); return; }
+            const items = this.cart.map(i => ({ menu_item_id: i.id, quantity: i.quantity }));
+            try {
+                const res = await fetch('/api/orders', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ table_id: tableId, items })
+                });
+                const data = await res.json();
+                if (!res.ok) { toast(data.error || 'Order failed', 'error'); return; }
+                this.cart = []; this.showCart = false;
+                toast('Order placed successfully!', 'success');
+                this.loadMenu(this.category);
+            } catch (e) { toast('Order failed', 'error'); }
+        }
+    };
+}
+
+function reservationData() {
+    return {
+        tables: [], selectedTable: null,
+        bookingForm: { name: '', date: new Date().toISOString().split('T')[0], timeSlot: '18:00', partySize: 2 },
+        init() { this.loadTables(); },
+        loadTables() { fetch('/api/tables').then(r => r.json()).then(t => { this.tables = t; }); },
+        selectTable(table) { this.selectedTable = table; this.bookingForm.partySize = Math.min(this.bookingForm.partySize, table.seats); },
+        async bookTable() {
+            if (!this.bookingForm.name) { toast('Please enter your name', 'error'); return; }
+            if (this.bookingForm.partySize > this.selectedTable.seats) { toast('Party size exceeds table capacity', 'error'); return; }
+            try {
+                const res = await fetch('/api/reservations', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        table_id: this.selectedTable.id, customer_name: this.bookingForm.name,
+                        party_size: this.bookingForm.partySize, date: this.bookingForm.date,
+                        time_slot: this.bookingForm.timeSlot
+                    })
+                });
+                if (res.ok) {
+                    toast('Table ' + this.selectedTable.number + ' Reserved!', 'success');
+                    this.selectedTable = null; this.bookingForm.name = ''; this.loadTables();
+                } else { const d = await res.json(); toast(d.error || 'Reservation failed', 'error'); }
+            } catch (e) { toast('Reservation failed', 'error'); }
+        }
+    };
+}
+
+function feedbackComponent() {
+    return {
+        rating: 0, comment: '', submitted: false,
+        async submitFeedback() {
+            if (this.rating === 0) return;
+            try {
+                const res = await fetch('/api/feedback', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rating: this.rating, comment: this.comment })
+                });
+                if (res.ok) { this.submitted = true; toast('Feedback submitted!', 'success'); }
+                else toast('Failed to submit feedback', 'error');
+            } catch (e) { toast('Failed to submit feedback', 'error'); }
+        }
+    };
+}
+</script>
+{% endblock %}

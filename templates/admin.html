@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}La Maison - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div x-data="adminDashboard()" x-init="init()" class="space-y-8">
+    <div class="text-center">
+        <h1 class="text-3xl font-bold bg-gradient-to-r from-primary-500 to-orange-600 bg-clip-text text-transparent">Admin Dashboard</h1>
+        <p class="text-gray-500 dark:text-gray-400 mt-2">Analytics, inventory management, and feedback review</p>
+    </div>
+
+    <!-- ==================== METRIC CARDS ==================== -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Revenue</p>
+                    <p class="text-2xl font-bold text-green-500 mt-1" x-text="'₹' + (analytics.total_revenue || 0)"></p>
+                </div>
+                <div class="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-indian-rupee-sign text-green-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Active Bookings</p>
+                    <p class="text-2xl font-bold text-blue-500 mt-1" x-text="analytics.active_bookings || 0"></p>
+                </div>
+                <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-calendar-check text-blue-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Avg Rating</p>
+                    <p class="text-2xl font-bold text-yellow-500 mt-1" x-text="(analytics.avg_rating || 0).toFixed(1) + ' / 5'"></p>
+                </div>
+                <div class="w-12 h-12 bg-yellow-100 dark:bg-yellow-900/30 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-star text-yellow-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Orders</p>
+                    <p class="text-2xl font-bold text-purple-500 mt-1" x-text="analytics.total_orders || 0"></p>
+                </div>
+                <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-shopping-bag text-purple-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CHARTS ROW ==================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Top Selling Dishes Chart -->
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+            <h2 class="text-lg font-bold mb-4"><i class="fas fa-chart-bar mr-2"></i>Top Selling Dishes</h2>
+            <canvas id="topDishesChart"></canvas>
+        </div>
+
+        <!-- Rating Distribution Chart -->
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+            <h2 class="text-lg font-bold mb-4"><i class="fas fa-chart-pie mr-2"></i>Rating Distribution</h2>
+            <canvas id="ratingChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ==================== INVENTORY & MENU CONTROL ==================== -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold"><i class="fas fa-boxes mr-2"></i>Inventory & Menu Control</h2>
+            <div class="flex gap-2">
+                <button @click="loadMenuItems()" class="text-primary-500 hover:text-primary-600 text-sm font-medium">
+                    <i class="fas fa-sync-alt mr-1"></i>Refresh
+                </button>
+                <button @click="showAddItem = true" class="bg-primary-500 hover:bg-primary-600 text-white text-sm px-4 py-2 rounded-lg font-medium transition-colors">
+                    <i class="fas fa-plus mr-1"></i>Add Dish
+                </button>
+            </div>
+        </div>
+
+        <!-- Add Item Modal -->
+        <div x-show="showAddItem" x-cloak x-transition class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="showAddItem = false">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[80vh] overflow-y-auto p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold">Add New Dish</h3>
+                    <button @click="showAddItem = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Name</label>
+                        <input type="text" x-model="newItem.name" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Description</label>
+                        <textarea x-model="newItem.description" rows="2" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 resize-none"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Price (₹)</label>
+                            <input type="number" x-model.number="newItem.price" step="0.01" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Stock</label>
+                            <input type="number" x-model.number="newItem.stock" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Category</label>
+                        <select x-model="newItem.category" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                            <option value="Veg Starters">Veg Starters</option>
+                            <option value="Non-Veg Starters">Non-Veg Starters</option>
+                            <option value="Veg Mains">Veg Mains</option>
+                            <option value="Non-Veg Mains">Non-Veg Mains</option>
+                            <option value="Biryani & Rice">Biryani & Rice</option>
+                            <option value="Breads">Breads</option>
+                            <option value="Desserts & Drinks">Desserts & Drinks</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Dietary Tags (comma-separated)</label>
+                        <input type="text" x-model="newItem.dietary_tags" placeholder="vegetarian, gluten-free" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Image URL</label>
+                        <input type="text" x-model="newItem.image_url" placeholder="https://images.unsplash.com/..." class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                    </div>
+                    <button @click="addMenuItem()" class="w-full bg-primary-500 hover:bg-primary-600 text-white py-3 rounded-xl font-bold transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Add Dish
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Table -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b dark:border-gray-600">
+                        <th class="text-left py-3 px-3 font-medium">Dish</th>
+                        <th class="text-left py-3 px-3 font-medium">Category</th>
+                        <th class="text-left py-3 px-3 font-medium">Price</th>
+                        <th class="text-left py-3 px-3 font-medium">Stock</th>
+                        <th class="text-left py-3 px-3 font-medium">Restock</th>
+                        <th class="text-left py-3 px-3 font-medium">Active</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="item in menuItems" :key="item.id">
+                        <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-2">
+                                    <img :src="item.image_url" :alt="item.name" class="w-8 h-8 rounded-lg object-cover"
+                                         onerror="this.src='https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400'">
+                                    <span class="font-medium" x-text="item.name"></span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700" x-text="item.category"></span>
+                            </td>
+                            <td class="py-3 px-3" x-text="'₹' + item.price"></td>
+                            <td class="py-3 px-3">
+                                <span class="font-medium"
+                                      :class="{'text-red-500': item.stock === 0, 'text-yellow-500': item.stock > 0 && item.stock < 10, 'text-green-500': item.stock >= 10}"
+                                      x-text="item.stock"></span>
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-1">
+                                    <button @click="restockItem(item, 10)" class="text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 px-2 py-1 rounded transition-colors">+10</button>
+                                    <button @click="restockItem(item, 50)" class="text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 px-2 py-1 rounded transition-colors">+50</button>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <button @click="toggleActive(item)"
+                                        class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                                        :class="{'bg-primary-500': item.active, 'bg-gray-300 dark:bg-gray-600': !item.active}">
+                                    <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
+                                          :class="{'translate-x-6': item.active, 'translate-x-1': !item.active}"></span>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== MANAGER REVIEW ==================== -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold"><i class="fas fa-exclamation-triangle mr-2 text-red-500"></i>Manager Review Queue</h2>
+            <button @click="loadAnalytics()" class="text-primary-500 hover:text-primary-600 text-sm font-medium">
+                <i class="fas fa-sync-alt mr-1"></i>Refresh
+            </button>
+        </div>
+        <div x-show="(analytics.review_feedback || []).length === 0" class="text-center py-8 text-gray-400">
+            <i class="fas fa-check-circle text-4xl mb-3 text-green-400"></i>
+            <p>No feedback needs review</p>
+        </div>
+        <div class="space-y-3">
+            <template x-for="fb in (analytics.review_feedback || [])" :key="fb.id">
+                <div class="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800/30 rounded-xl p-4">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl" x-text="['','😞','😐','🙂','😊','😍'][fb.rating]"></span>
+                            <div>
+                                <p class="font-medium" x-text="fb.comment || '(No comment)'"></p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    Rating: <span x-text="fb.rating"></span>/5 &middot;
+                                    <span x-text="fb.created_at"></span>
+                                </p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">
+                            Review Needed
+                        </span>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toast(message, type = 'success') {
+    window.dispatchEvent(new CustomEvent('toast', { detail: { message, type } }));
+}
+
+function adminDashboard() {
+    return {
+        analytics: {},
+        menuItems: [],
+        showAddItem: false,
+        newItem: { name: '', description: '', price: 0, stock: 50, category: 'Veg Starters', dietary_tags: '', image_url: '' },
+        topDishesChart: null,
+        ratingChart: null,
+
+        init() {
+            this.loadAnalytics();
+            this.loadMenuItems();
+        },
+
+        loadAnalytics() {
+            fetch('/api/analytics')
+                .then(r => r.json())
+                .then(data => {
+                    this.analytics = data;
+                    this.renderCharts(data);
+                });
+        },
+
+        loadMenuItems() {
+            fetch('/api/menu?category=all')
+                .then(r => r.json())
+                .then(items => { this.menuItems = items; });
+        },
+
+        renderCharts(data) {
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#e5e7eb' : '#374151';
+            const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+
+            // Top Dishes Bar Chart
+            const topDishesCtx = document.getElementById('topDishesChart');
+            if (topDishesCtx) {
+                if (this.topDishesChart) this.topDishesChart.destroy();
+                const dishes = (data.top_dishes || []).slice(0, 5);
+                this.topDishesChart = new Chart(topDishesCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: dishes.map(d => d.name),
+                        datasets: [{
+                            label: 'Revenue (₹)',
+                            data: dishes.map(d => d.revenue),
+                            backgroundColor: 'rgba(240, 125, 0, 0.7)',
+                            borderColor: 'rgba(240, 125, 0, 1)',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                            y: { ticks: { color: textColor }, grid: { color: gridColor }, beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            // Rating Distribution Pie Chart
+            const ratingCtx = document.getElementById('ratingChart');
+            if (ratingCtx) {
+                if (this.ratingChart) this.ratingChart.destroy();
+                const ratings = [0, 0, 0, 0, 0];
+                fetch('/api/feedback').then(r => r.json()).then(feedbacks => {
+                    feedbacks.forEach(f => { if (f.rating >= 1 && f.rating <= 5) ratings[f.rating - 1]++; });
+                    this.ratingChart = new Chart(ratingCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['😞 Terrible', '😐 Bad', '🙂 Okay', '😊 Good', '😍 Excellent'],
+                            datasets: [{
+                                data: ratings,
+                                backgroundColor: [
+                                    'rgba(239, 68, 68, 0.7)',
+                                    'rgba(249, 115, 22, 0.7)',
+                                    'rgba(234, 179, 8, 0.7)',
+                                    'rgba(34, 197, 94, 0.7)',
+                                    'rgba(59, 130, 246, 0.7)'
+                                ],
+                                borderWidth: 2,
+                                borderColor: isDark ? '#1f2937' : '#ffffff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { position: 'bottom', labels: { color: textColor, padding: 12 } }
+                            }
+                        }
+                    });
+                });
+            }
+        },
+
+        async restockItem(item, amount) {
+            try {
+                const res = await fetch('/api/menu/' + item.id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ stock: item.stock + amount })
+                });
+                if (res.ok) {
+                    item.stock += amount;
+                    toast(item.name + ' restocked by ' + amount, 'success');
+                }
+            } catch (e) {
+                toast('Failed to restock', 'error');
+            }
+        },
+
+        async toggleActive(item) {
+            try {
+                const res = await fetch('/api/menu/' + item.id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ active: !item.active })
+                });
+                if (res.ok) {
+                    item.active = !item.active;
+                    toast(item.name + (item.active ? ' activated' : ' deactivated'), 'info');
+                }
+            } catch (e) {
+                toast('Failed to update item', 'error');
+            }
+        },
+
+        async addMenuItem() {
+            if (!this.newItem.name || !this.newItem.price) {
+                toast('Name and price are required', 'error');
+                return;
+            }
+            try {
+                const res = await fetch('/api/menu', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.newItem)
+                });
+                if (res.ok) {
+                    toast(this.newItem.name + ' added to menu!', 'success');
+                    this.showAddItem = false;
+                    this.newItem = { name: '', description: '', price: 0, stock: 50, category: 'Veg Starters', dietary_tags: '', image_url: '' };
+                    this.loadMenuItems();
+                }
+            } catch (e) {
+                toast('Failed to add dish', 'error');
+            }
+        }
+    };
+}
+</script>
+{% endblock %}

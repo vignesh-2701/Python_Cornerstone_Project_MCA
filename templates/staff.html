@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}La Maison - Staff Dashboard{% endblock %}
+
+{% block content %}
+<div x-data="staffDashboard()" x-init="init()" class="space-y-8">
+    <div class="text-center">
+        <h1 class="text-3xl font-bold bg-gradient-to-r from-primary-500 to-orange-600 bg-clip-text text-transparent">Staff Dashboard</h1>
+        <p class="text-gray-500 dark:text-gray-400 mt-2">Manage tables, orders, and kitchen operations</p>
+    </div>
+
+    <!-- ==================== TABLE GRID ==================== -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold"><i class="fas fa-th mr-2"></i>Table Overview</h2>
+            <button @click="loadTables()" class="text-primary-500 hover:text-primary-600 text-sm font-medium">
+                <i class="fas fa-sync-alt mr-1"></i>Refresh
+            </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <template x-for="table in tables" :key="table.id">
+                <button @click="cycleTableState(table)"
+                        class="p-4 rounded-xl border-2 transition-all duration-200 hover:scale-105 text-center"
+                        :class="{
+                            'border-green-400 bg-green-50 dark:bg-green-900/20': table.state === 'available',
+                            'border-blue-400 bg-blue-50 dark:bg-blue-900/20': table.state === 'reserved',
+                            'border-yellow-400 bg-yellow-50 dark:bg-yellow-900/20': table.state === 'occupied',
+                            'border-red-400 bg-red-50 dark:bg-red-900/20': table.state === 'needs_cleaning'
+                        }">
+                    <i class="fas fa-chair text-2xl mb-1"
+                       :class="{
+                           'text-green-500': table.state === 'available',
+                           'text-blue-500': table.state === 'reserved',
+                           'text-yellow-500': table.state === 'occupied',
+                           'text-red-500': table.state === 'needs_cleaning'
+                       }"></i>
+                    <p class="font-bold" x-text="'Table ' + table.number"></p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400" x-text="table.seats + ' seats'"></p>
+                    <p class="text-xs font-medium mt-1 capitalize"
+                       :class="{
+                           'text-green-600': table.state === 'available',
+                           'text-blue-600': table.state === 'reserved',
+                           'text-yellow-600': table.state === 'occupied',
+                           'text-red-600': table.state === 'needs_cleaning'
+                       }"
+                       x-text="table.state.replace('_', ' ')"></p>
+                </button>
+            </template>
+        </div>
+        <div class="flex flex-wrap justify-center gap-4 mt-6 text-sm">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-green-400"></span> Available</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-400"></span> Reserved</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-yellow-400"></span> Occupied</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-400"></span> Needs Cleaning</span>
+        </div>
+    </div>
+
+    <!-- ==================== KANBAN KDS ==================== -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold"><i class="fas fa-clipboard-list mr-2"></i>Kitchen Display System</h2>
+            <button @click="loadOrders()" class="text-primary-500 hover:text-primary-600 text-sm font-medium">
+                <i class="fas fa-sync-alt mr-1"></i>Refresh
+            </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- New Orders -->
+            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                <h3 class="font-bold text-sm mb-3 flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                    New Orders
+                    <span class="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full" x-text="orders.filter(o => o.status === 'new').length"></span>
+                </h3>
+                <div class="kanban-col space-y-3 min-h-[150px]">
+                    <template x-for="order in orders.filter(o => o.status === 'new')" :key="order.id">
+                        <div class="kanban-card bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm border border-gray-200 dark:border-gray-600">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="font-bold text-sm" x-text="'Order #' + order.id"></span>
+                                <span class="text-xs text-gray-400" x-text="order.table_number ? 'Table ' + order.table_number : ''"></span>
+                            </div>
+                            <div class="space-y-1 mb-3">
+                                <template x-for="item in order.items" :key="item.id">
+                                    <p class="text-xs" x-text="item.quantity + 'x ' + item.menu_item_name + ' (₹' + (item.price * item.quantity) + ')'"></p>
+                                </template>
+                            </div>
+                            <div class="flex gap-2">
+                                <button @click="moveOrder(order.id, 'preparing')"
+                                        class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white text-xs py-2 rounded-lg font-medium transition-colors">
+                                    <i class="fas fa-fire mr-1"></i>Start
+                                </button>
+                                <button @click="downloadReceipt(order.id)"
+                                        class="bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-200 text-xs py-2 px-3 rounded-lg transition-colors">
+                                    <i class="fas fa-receipt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="orders.filter(o => o.status === 'new').length === 0" class="text-center py-8 text-gray-400 text-sm">
+                        No new orders
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preparing -->
+            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                <h3 class="font-bold text-sm mb-3 flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                    Preparing
+                    <span class="bg-yellow-500 text-white text-xs px-2 py-0.5 rounded-full" x-text="orders.filter(o => o.status === 'preparing').length"></span>
+                </h3>
+                <div class="kanban-col space-y-3 min-h-[150px]">
+                    <template x-for="order in orders.filter(o => o.status === 'preparing')" :key="order.id">
+                        <div class="kanban-card bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm border border-gray-200 dark:border-gray-600">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="font-bold text-sm" x-text="'Order #' + order.id"></span>
+                                <span class="text-xs text-gray-400" x-text="order.table_number ? 'Table ' + order.table_number : ''"></span>
+                            </div>
+                            <div class="space-y-1 mb-3">
+                                <template x-for="item in order.items" :key="item.id">
+                                    <p class="text-xs" x-text="item.quantity + 'x ' + item.menu_item_name + ' (₹' + (item.price * item.quantity) + ')'"></p>
+                                </template>
+                            </div>
+                            <div class="flex gap-2">
+                                <button @click="moveOrder(order.id, 'new')"
+                                        class="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-xs py-2 rounded-lg font-medium transition-colors">
+                                    <i class="fas fa-undo mr-1"></i>Back
+                                </button>
+                                <button @click="moveOrder(order.id, 'ready')"
+                                        class="flex-1 bg-green-500 hover:bg-green-600 text-white text-xs py-2 rounded-lg font-medium transition-colors">
+                                    <i class="fas fa-check mr-1"></i>Ready
+                                </button>
+                                <button @click="downloadReceipt(order.id)"
+                                        class="bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-200 text-xs py-2 px-3 rounded-lg transition-colors">
+                                    <i class="fas fa-receipt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="orders.filter(o => o.status === 'preparing').length === 0" class="text-center py-8 text-gray-400 text-sm">
+                        Nothing preparing
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ready to Serve -->
+            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                <h3 class="font-bold text-sm mb-3 flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                    Ready to Serve
+                    <span class="bg-green-500 text-white text-xs px-2 py-0.5 rounded-full" x-text="orders.filter(o => o.status === 'ready').length"></span>
+                </h3>
+                <div class="kanban-col space-y-3 min-h-[150px]">
+                    <template x-for="order in orders.filter(o => o.status === 'ready')" :key="order.id">
+                        <div class="kanban-card bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm border border-gray-200 dark:border-gray-600">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="font-bold text-sm" x-text="'Order #' + order.id"></span>
+                                <span class="text-xs text-gray-400" x-text="order.table_number ? 'Table ' + order.table_number : ''"></span>
+                            </div>
+                            <div class="space-y-1 mb-3">
+                                <template x-for="item in order.items" :key="item.id">
+                                    <p class="text-xs" x-text="item.quantity + 'x ' + item.menu_item_name + ' (₹' + (item.price * item.quantity) + ')'"></p>
+                                </template>
+                            </div>
+                            <div class="flex gap-2">
+                                <button @click="moveOrder(order.id, 'preparing')"
+                                        class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white text-xs py-2 rounded-lg font-medium transition-colors">
+                                    <i class="fas fa-undo mr-1"></i>Back
+                                </button>
+                                <button @click="downloadReceipt(order.id)"
+                                        class="bg-green-500 hover:bg-green-600 text-white text-xs py-2 px-3 rounded-lg transition-colors">
+                                    <i class="fas fa-receipt mr-1"></i>Receipt
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="orders.filter(o => o.status === 'ready').length === 0" class="text-center py-8 text-gray-400 text-sm">
+                        No ready orders
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ACTIVE TABLE ORDERS ==================== -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold"><i class="fas fa-file-invoice mr-2"></i>Active Table Orders</h2>
+            <button @click="loadOrders()" class="text-primary-500 hover:text-primary-600 text-sm font-medium">
+                <i class="fas fa-sync-alt mr-1"></i>Refresh
+            </button>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b dark:border-gray-600">
+                        <th class="text-left py-3 px-4 font-medium">Order #</th>
+                        <th class="text-left py-3 px-4 font-medium">Table</th>
+                        <th class="text-left py-3 px-4 font-medium">Items</th>
+                        <th class="text-left py-3 px-4 font-medium">Total</th>
+                        <th class="text-left py-3 px-4 font-medium">Status</th>
+                        <th class="text-left py-3 px-4 font-medium">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="order in orders" :key="order.id">
+                        <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                            <td class="py-3 px-4 font-medium" x-text="'#' + order.id"></td>
+                            <td class="py-3 px-4" x-text="order.table_number ? 'Table ' + order.table_number : 'N/A'"></td>
+                            <td class="py-3 px-4">
+                                <template x-for="item in order.items" :key="item.id">
+                                    <span class="inline-block text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded mr-1 mb-1"
+                                          x-text="item.quantity + 'x ' + item.menu_item_name"></span>
+                                </template>
+                            </td>
+                            <td class="py-3 px-4 font-medium" x-text="'₹' + order.items.reduce((s, i) => s + i.price * i.quantity, 0)"></td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-1 rounded-full text-xs font-medium"
+                                      :class="{
+                                          'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400': order.status === 'new',
+                                          'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400': order.status === 'preparing',
+                                          'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400': order.status === 'ready'
+                                      }"
+                                      x-text="order.status.charAt(0).toUpperCase() + order.status.slice(1)"></span>
+                            </td>
+                            <td class="py-3 px-4">
+                                <button @click="downloadReceipt(order.id)"
+                                        class="text-primary-500 hover:text-primary-600 text-xs font-medium">
+                                    <i class="fas fa-receipt mr-1"></i>Receipt
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toast(message, type = 'success') {
+    window.dispatchEvent(new CustomEvent('toast', { detail: { message, type } }));
+}
+
+function staffDashboard() {
+    return {
+        tables: [],
+        orders: [],
+
+        init() {
+            this.loadTables();
+            this.loadOrders();
+            // Auto-refresh every 10 seconds
+            setInterval(() => { this.loadTables(); this.loadOrders(); }, 10000);
+        },
+
+        loadTables() {
+            fetch('/api/tables')
+                .then(r => r.json())
+                .then(tables => { this.tables = tables; });
+        },
+
+        loadOrders() {
+            fetch('/api/orders')
+                .then(r => r.json())
+                .then(orders => { this.orders = orders; });
+        },
+
+        async cycleTableState(table) {
+            const states = ['available', 'reserved', 'occupied', 'needs_cleaning'];
+            const currentIndex = states.indexOf(table.state);
+            const nextState = states[(currentIndex + 1) % states.length];
+
+            try {
+                const res = await fetch('/api/tables/' + table.id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state: nextState })
+                });
+                if (res.ok) {
+                    toast('Table ' + table.number + ' → ' + nextState.replace('_', ' '), 'info');
+                    this.loadTables();
+                }
+            } catch (e) {
+                toast('Failed to update table', 'error');
+            }
+        },
+
+        async moveOrder(orderId, newStatus) {
+            try {
+                const res = await fetch('/api/orders/' + orderId, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                if (res.ok) {
+                    toast('Order #' + orderId + ' moved to ' + newStatus, 'success');
+                    this.loadOrders();
+                }
+            } catch (e) {
+                toast('Failed to update order', 'error');
+            }
+        },
+
+        downloadReceipt(orderId) {
+            window.open('/api/orders/' + orderId + '/receipt', '_blank');
+            toast('Receipt for Order #' + orderId + ' generated', 'success');
+        }
+    };
+}
+</script>
+{% endblock %}
