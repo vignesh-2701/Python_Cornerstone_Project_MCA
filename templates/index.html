@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}La Maison - Indian Restaurant{% endblock %}
+{% block title %}CRAVING FILLERS - Andhra Restaurant{% endblock %}
 
 {% block content %}
 <div x-data="{ activeTab: 'menu' }" class="space-y-8">
@@ -23,9 +23,11 @@
 
     <!-- ==================== MENU SECTION ==================== -->
     <div x-show="activeTab === 'menu'" x-transition class="space-y-6">
-        <div class="text-center">
-            <h1 class="text-3xl font-bold bg-gradient-to-r from-primary-500 to-orange-600 bg-clip-text text-transparent">Authentic Indian Cuisine</h1>
-            <p class="text-gray-500 dark:text-gray-400 mt-2">Discover our carefully crafted dishes from across India</p>
+        <div class="restaurant-hero text-center">
+            <p class="restaurant-eyebrow">ANDHRA FLAVOURS · HYDERABAD HEART</p>
+            <h1 class="text-3xl sm:text-4xl font-bold mt-2">CRAVING FILLERS</h1>
+            <p class="text-sm sm:text-base mt-2 text-orange-50">Traditional Andhra favourites, prepared fresh and served with warmth.</p>
+            <div class="restaurant-divider"></div>
         </div>
 
         <div x-data="menuComponent()" x-init="init()" class="space-y-6">
@@ -74,12 +76,12 @@
             <!-- Menu Grid -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 <template x-for="item in filteredItems" :key="item.id">
-                    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 group slide-up"
+                    <div class="restaurant-menu-card bg-white dark:bg-gray-800 rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 group slide-up"
                          :class="{'opacity-60': item.stock === 0}">
                         <div class="relative h-48 overflow-hidden">
-                            <img :src="item.image_url" :alt="item.name"
+                            <img :src="item.image_url" :alt="item.name" loading="lazy"
                                  class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                 onerror="this.src='https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400'">
+                                 onerror="this.onerror=null;this.style.display='none'">
                             <div x-show="item.stock === 0" class="absolute inset-0 bg-black/60 flex items-center justify-center">
                                 <span class="bg-red-500 text-white px-4 py-2 rounded-full font-bold text-sm">SOLD OUT</span>
                             </div>
@@ -93,13 +95,16 @@
                         </div>
                         <div class="p-4">
                             <div class="flex justify-between items-start">
-                                <h3 class="font-bold text-lg leading-tight" x-text="item.name"></h3>
-                                <span class="text-primary-500 font-bold text-lg whitespace-nowrap ml-2" x-text="'₹' + item.price"></span>
+                                <div class="min-w-0">
+                                    <span class="block text-[10px] uppercase tracking-wider text-primary-600 font-bold mb-1" x-text="item.category"></span>
+                                    <h3 class="font-bold text-lg leading-tight" x-text="item.name"></h3>
+                                </div>
+                                <span class="text-primary-700 font-bold text-lg whitespace-nowrap ml-2" x-text="formatPrice(item.price)"></span>
                             </div>
                             <p class="text-gray-500 dark:text-gray-400 text-sm mt-1 line-clamp-2" x-text="item.description"></p>
                             <div class="flex items-center justify-between mt-3">
                                 <span class="text-xs text-gray-400" x-text="'Stock: ' + item.stock"></span>
-                                <button @click="if(item.stock > 0) { cart.push({id: item.id, name: item.name, price: item.price, quantity: 1}); $dispatch('toast', {message: item.name + ' added to cart!', type: 'success'}); }"
+                                <button @click="if(item.stock > 0) addToCart(item)"
                                         :disabled="item.stock === 0"
                                         :class="{'bg-primary-500 hover:bg-primary-600': item.stock > 0, 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed': item.stock === 0}"
                                         class="px-4 py-2 rounded-lg text-white text-sm font-medium transition-colors">
@@ -152,7 +157,7 @@
                                 <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                                     <div class="flex-1 min-w-0">
                                         <p class="font-medium truncate" x-text="item.name"></p>
-                                        <p class="text-sm text-gray-500 dark:text-gray-400" x-text="'₹' + item.price + ' × ' + item.quantity + ' = ₹' + (item.price * item.quantity)"></p>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400" x-text="formatPrice(item.price) + ' × ' + item.quantity + ' = ' + formatPrice(item.price * item.quantity)"></p>
                                     </div>
                                     <div class="flex items-center gap-2 ml-3">
                                         <button @click="item.quantity = Math.max(1, item.quantity - 1)" class="w-7 h-7 rounded-full bg-gray-200 dark:bg-gray-600 flex items-center justify-center hover:bg-gray-300 dark:hover:bg-gray-500">
@@ -171,15 +176,15 @@
                             <div class="border-t dark:border-gray-600 pt-3 mt-3 space-y-1">
                                 <div class="flex justify-between text-sm text-gray-500 dark:text-gray-400">
                                     <span>Subtotal</span>
-                                    <span x-text="'₹' + cart.reduce((s, i) => s + i.price * i.quantity, 0)"></span>
+                                    <span x-text="formatPrice(subtotal())"></span>
                                 </div>
                                 <div class="flex justify-between text-sm text-gray-500 dark:text-gray-400">
                                     <span>GST (5%)</span>
-                                    <span x-text="'₹' + Math.round(cart.reduce((s, i) => s + i.price * i.quantity, 0) * 0.05)"></span>
+                                    <span x-text="formatPrice(subtotal() * 0.05)"></span>
                                 </div>
                                 <div class="flex justify-between font-bold text-lg pt-2 border-t dark:border-gray-600">
                                     <span>Total</span>
-                                    <span x-text="'₹' + Math.round(cart.reduce((s, i) => s + i.price * i.quantity, 0) * 1.05)"></span>
+                                    <span x-text="formatPrice(subtotal() * 1.05)"></span>
                                 </div>
                             </div>
                             <div class="mt-3">
@@ -363,18 +368,19 @@ function menuComponent() {
         selectedTable: '',
         categories: [
             { value: 'all', label: 'All' },
-            { value: 'Veg Starters', label: '🥬 Veg Starters' },
-            { value: 'Non-Veg Starters', label: '🍗 Non-Veg Starters' },
-            { value: 'Veg Mains', label: '🍛 Veg Mains' },
-            { value: 'Non-Veg Mains', label: '🍖 Non-Veg Mains' },
-            { value: 'Biryani & Rice', label: '🍚 Biryani & Rice' },
-            { value: 'Breads', label: '🫓 Breads' },
-            { value: 'Desserts & Drinks', label: '🍹 Desserts & Drinks' }
+            { value: 'Andhra Starters', label: 'Andhra Starters' },
+            { value: 'Veg Main Course', label: 'Veg Main Course' },
+            { value: 'Non-Veg Main Course', label: 'Non-Veg Main Course' },
+            { value: 'Rice & Biryani', label: 'Rice & Biryani' },
+            { value: 'Indian Breads', label: 'Indian Breads' },
+            { value: 'Traditional Andhra Specialities', label: 'Andhra Specialities' },
+            { value: 'Desserts', label: 'Desserts' },
+            { value: 'Beverages & Soft Drinks', label: 'Beverages & Soft Drinks' }
         ],
         init() { this.loadMenu('all'); },
         loadMenu(cat) {
             this.category = cat;
-            fetch('/api/menu?category=' + cat).then(r => r.json()).then(items => {
+            fetch('/api/menu?category=' + encodeURIComponent(cat)).then(r => r.json()).then(items => {
                 this.items = items;
                 this.filterItems();
             });
@@ -390,7 +396,7 @@ function menuComponent() {
                     item.name.toLowerCase().includes(q) ||
                     item.description.toLowerCase().includes(q) ||
                     item.category.toLowerCase().includes(q) ||
-                    item.dietary_tags.toLowerCase().includes(q)
+                    item.dietary_tags.join(',').toLowerCase().includes(q)
                 );
             }
             this.filteredItems = filtered;
@@ -404,6 +410,18 @@ function menuComponent() {
                 case 'Bestseller': return 'bg-yellow-500 text-yellow-900';
                 default: return 'bg-blue-500';
             }
+        },
+        formatPrice(amount) {
+            return '₹' + Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        },
+        subtotal() {
+            return this.cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        },
+        addToCart(item) {
+            const existing = this.cart.find(cartItem => cartItem.id === item.id);
+            if (existing) existing.quantity += 1;
+            else this.cart.push({ id: item.id, name: item.name, price: item.price, quantity: 1 });
+            toast(item.name + ' added to cart!', 'success');
         },
         async placeOrder() {
             const tableId = parseInt(this.selectedTable);

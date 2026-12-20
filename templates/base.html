@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Restaurant{% endblock %}</title>
+    <title>{% block title %}CRAVING FILLERS{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -14,7 +14,9 @@
             theme: {
                 extend: {
                     colors: {
-                        primary: { 50:'#fef3e2', 100:'#fde4b9', 200:'#fbc972', 300:'#f9a832', 400:'#f79312', 500:'#f07d00', 600:'#d66600', 700:'#ad4f00', 800:'#853c0a', 900:'#5c2a0b' }
+                        primary: { 50:'#fff4e5', 100:'#ffe3bd', 200:'#ffd08a', 300:'#f8ae51', 400:'#e98b2a', 500:'#c66a22', 600:'#a84d1d', 700:'#85371f', 800:'#6f2924', 900:'#511d24' },
+                        maroon: { 700:'#742b32', 800:'#60232b', 900:'#471a22' },
+                        gold: { 400:'#e4b85d', 500:'#c99a3f' }
                     }
                 }
             }
@@ -22,6 +24,23 @@
     </script>
     <style>
         [x-cloak] { display: none !important; }
+        :root { --restaurant-cream: #fbf5e9; --restaurant-paper: #fffaf1; --restaurant-maroon: #64252d; --restaurant-saffron: #c66a22; --restaurant-gold: #c99a3f; --restaurant-ink: #34231e; }
+        body.restaurant-theme { background-color: var(--restaurant-cream); color: var(--restaurant-ink); }
+        html.dark body.restaurant-theme { background-color: #211a19; color: #f7ecdb; }
+        .restaurant-theme .bg-white { background-color: var(--restaurant-paper); }
+        .dark .restaurant-theme .dark\:bg-gray-800, .dark .restaurant-theme .dark\:bg-gray-700 { background-color: #302322; }
+        .restaurant-nav { background: var(--restaurant-paper); border-bottom: 3px solid var(--restaurant-gold); }
+        .restaurant-nav a { color: var(--restaurant-maroon); }
+        .restaurant-nav a:hover { background-color: #f3e5d0; }
+        .restaurant-brand { color: var(--restaurant-maroon); letter-spacing: .04em; }
+        .restaurant-theme .restaurant-menu-card { border: 1px solid #ead8bd; box-shadow: 0 8px 24px rgba(89, 49, 30, .09); }
+        .restaurant-theme .restaurant-menu-card:hover { box-shadow: 0 14px 32px rgba(89, 49, 30, .16); }
+        .restaurant-hero { position: relative; overflow: hidden; border-radius: 1.25rem; padding: 2rem 1rem; background: linear-gradient(120deg, #64252d, #873a32 58%, #b95d24); color: #fffaf1; box-shadow: 0 12px 30px rgba(71, 26, 34, .18); }
+        .restaurant-hero::after { content: ''; position: absolute; width: 14rem; height: 14rem; right: -3rem; top: -8rem; border: 1px solid rgba(228,184,93,.38); border-radius: 50%; box-shadow: 0 0 0 1.2rem rgba(228,184,93,.08), 0 0 0 2.4rem rgba(228,184,93,.06); }
+        .restaurant-eyebrow { color: #f0cb78; letter-spacing: .18em; font-size: .72rem; font-weight: 700; }
+        .restaurant-divider { width: 5rem; height: 3px; margin: 1rem auto 0; background: var(--restaurant-gold); border-radius: 99px; }
+        .restaurant-footer { background: #f4ead8; border-color: #e4d1b3; color: #70443a; }
+        html.dark .restaurant-footer { background: #302322; border-color: #493330; color: #e4cda9; }
         .toast-enter { transform: translateX(100%); opacity: 0; }
         .toast-enter-active { transform: translateX(0); opacity: 1; transition: all 0.3s ease-out; }
         .toast-exit { transform: translateX(0); opacity: 1; }
@@ -44,15 +63,15 @@
     </style>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen transition-colors duration-300">
+<body class="restaurant-theme bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen transition-colors duration-300">
     <!-- Navigation -->
-    <nav class="bg-white dark:bg-gray-800 shadow-md sticky top-0 z-50 transition-colors duration-300">
+    <nav class="restaurant-nav bg-white dark:bg-gray-800 shadow-md sticky top-0 z-50 transition-colors duration-300">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
                 <div class="flex items-center">
                     <a href="/" class="flex items-center space-x-2">
                         <i class="fas fa-utensils text-primary-500 text-2xl"></i>
-                        <span class="text-xl font-bold bg-gradient-to-r from-primary-500 to-orange-600 bg-clip-text text-transparent">La Maison</span>
+                        <span class="restaurant-brand text-xl font-bold">CRAVING FILLERS</span>
                     </a>
                 </div>
                 <div class="flex items-center space-x-4">
@@ -112,10 +131,10 @@
     </div>
 
     <!-- Footer -->
-    <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-12 transition-colors duration-300">
+    <footer class="restaurant-footer bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-12 transition-colors duration-300">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <div class="text-center text-sm text-gray-500 dark:text-gray-400">
-                <p>&copy; 2024 La Maison Restaurant. All rights reserved.</p>
+                <p>&copy; 2024 CRAVING FILLERS. All rights reserved.</p>
             </div>
         </div>
     </footer>
